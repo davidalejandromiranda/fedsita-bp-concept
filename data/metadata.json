@@ -1,0 +1,13 @@
+{
+  "representative_signal": "P27L",
+  "sampling_frequency_hz": 10000,
+  "heart_rate_bpm": 57.5,
+  "filtered_window_s": [
+    13.9,
+    19.9
+  ],
+  "filter_model": {
+    "cutoff_hz": 944.0,
+    "quality_factor": 0.5
+  }
+}

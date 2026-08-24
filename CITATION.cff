@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Zenodo DOI and recommended citation will be added after archival."
+title: "In Vivo Measurement of Backscattered Optical Signal Variability Associated With Arterial Pressure"
+authors:
+  - family-names: "Carvajal-Guerrero"
+    given-names: "Maria Fernanda"
+  - family-names: "Rojas"
+    given-names: "Leidy Johana"
+  - family-names: "Miranda"
+    given-names: "David A."
+
+# Pending author decisions: Zenodo DOI, recommended citation, ORCID identifiers,
+# release date, software version, and license.
