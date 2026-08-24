@@ -1,13 +1,10 @@
 cff-version: 1.2.0
-message: "Zenodo DOI and recommended citation will be added after archival."
-title: "In Vivo Measurement of Backscattered Optical Signal Variability Associated With Arterial Pressure"
-authors:
-  - family-names: "Carvajal-Guerrero"
-    given-names: "Maria Fernanda"
-  - family-names: "Rojas"
-    given-names: "Leidy Johana"
-  - family-names: "Miranda"
-    given-names: "David A."
-
-# Pending author decisions: Zenodo DOI, recommended citation, ORCID identifiers,
-# release date, software version, and license.
+message: "If you use these data or code, please cite this software package using the metadata below."
+type: software
+title: "FEDSita: Data and Code Supporting In Vivo Measurement of Backscattered Optical Signal Variability Associated With Arterial Pressure"
+version: 1.0.0
+doi: "10.5281/zenodo.22075179"
+date-released: 2026-08-24
+repository-code: "https://github.com/davidalejandromiranda/fedsita-bp-concept"
+repository-artifact: "https://doi.org/10.5281/zenodo.22075179"
+url: "https://doi.org/10.5281/zenodo.22075179"
