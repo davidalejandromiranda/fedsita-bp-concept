@@ -12,7 +12,7 @@ This repository contains the compact experimental and derived data, metadata, an
 
 All participant-related information included in this public repository is anonymized. Public release of these compact figure-reproduction data was covered by the institutional ethics approval granted by the Research Ethics Committee of the *Universidad Industrial de Santander* (*Comité de Ética en Investigación Científica*, CEINCI).
 
-The repository supports reproduction of Figures 2–6. Figure 1 is a schematic and photograph of the experimental system and is therefore not generated from the data in this repository.
+The notebook provides released-data views associated with Figures 2–6 and a numerically validated 58-cycle reference reconstruction. Its raw acquisition overview and 5-s detail are distinct from the processed 6-s manuscript panel. Figure 1 is a schematic and photograph of the experimental system and is therefore not generated from the data in this repository.
 
 ## Contents
 
@@ -24,7 +24,8 @@ The repository supports reproduction of Figures 2–6. Figure 1 is a schematic a
 * `data/pressure_variability.csv`: 32 pressure-phase observations used to reproduce the fixed-effects model visualization.
 * `data/metadata.json`: sampling parameters, heart-rate information, and filter model parameters.
 * `scr/visualization_methods.py`: original figure-reproduction functions.
-* `scr/cycle_variability.py`: trigger-aligned between-cycle dispersion and fixed/overlapping window comparisons.
+* `scr/cycle_variability.py`: trigger-aligned dispersion, temporal-window diagnostics and analytical quantization references.
+* `scr/notebook_display.py`: uniform scientific figures and compact display tables; no changes to source signals or statistics.
 * `data/example_02_processed_signal.npz`, `data/example_03_processed_signal.npz`: two additional processed 60 s voltage examples.
 * `data/waveform_implementation_summary.csv`: aggregate technical check of the original waveform routine on all 56 available processed files, retaining weak and negative results without redefining the cohort.
 * `data/window_sensitivity_summary.csv`: stored aggregate width/coverage results for 15 participants, with one wrist per participant.
@@ -38,9 +39,11 @@ The repository supports reproduction of Figures 2–6. Figure 1 is a schematic a
 * Figure 5: 58-window aligned ensemble cardiac cycle from a representative processed acquisition.
 * Figure 6: pressure-variability observations and fixed-effects visualization.
 
-Run `data_visualization.ipynb` from the repository root. The notebook reads files from `data/` and imports reusable plotting and analysis functions from `scr/visualization_methods.py`. It displays the reproduced figures inline and does not write figure files by default.
+Run `data_visualization.ipynb` from the repository root. The notebook reads files from `data/` and imports reusable plotting and analysis functions from `scr/visualization_methods.py`. It displays figures and tables inline and does not write output files by default. Paired frequency/raw-data panels and four-panel waveform comparisons use consistent fonts, SI units and legends.
 
 ## Additional waveform evaluation
+
+Each example combines physical-unit (mV) and normalized 5-s/60-s views in one four-panel figure. Fixed and overlapping profiles use blue solid and orange dashed lines; pointwise SD is gray and the mean is black. Gray bands mark points outside common scoring support. Boundary ticks and footer counts identify off-scale normalized samples, which remain in the data. Tables report correlation together with coverage and initial-feature inclusion. The full-precision arrays and complete aggregate CSVs remain available.
 
 The final notebook sections retain the original representative recording and add two processed voltage examples selected for a clear pulsatile waveform and autocorrelation. This is a curated illustration, not a random or representative sample and not evidence that every recording follows the mean waveform. The article retains its original representative waveform figure; the extra comparison plots are repository resources.
 
@@ -64,7 +67,7 @@ The historical 16 recording pairs remain descriptive; the new waveform analysis 
 
 ## Version scope
 
-The v1.0.0 Zenodo archive and its DOI remain unchanged and cover the original release. The added examples and sensitivity resources belong to the current GitHub revision supporting manuscript v3.2; no new Zenodo version, software release or DOI is claimed.
+The v1.0.0 Zenodo archive and its DOI remain unchanged and cover the original release. The added examples and sensitivity resources belong to the current GitHub revision supporting manuscript v3.3; no new Zenodo version, software release or DOI is claimed.
 
 ## Data Availability and Privacy
 

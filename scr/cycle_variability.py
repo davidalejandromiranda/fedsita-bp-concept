@@ -177,21 +177,34 @@ def compare_processed_example(path, short_excerpt_start_sample=None, widths_ms=(
     return ensembles,pd.DataFrame(rows)
 
 
-def plot_example_window_comparison(ensembles,label,width_ms=20,advance_ms=1):
-    """Two physical-unit panels, with a shared dispersion axis within each panel."""
-    fig,axes=plt.subplots(1,2,figsize=(11,4),layout="constrained")
-    for ax,(duration,e) in zip(axes,ensembles.items()):
-        t=e["time_s"];sd=e["cycle_to_cycle_sd_v"];right=ax.twinx()
-        ax.plot(t,e["mean_voltage_v"]*1000,color="black",lw=.8,label="Mean voltage")
-        right.plot(t,sd*1000,color="tab:blue",ls=":",lw=.7,label="Between-cycle SD")
-        for advance,color,name in [(width_ms,"tab:purple","Fixed"),(advance_ms,"tab:green","Overlapping")]:
-            w=windowed_dispersion(sd,e["sampling_frequency_hz"],width_ms,advance)
-            right.plot(t,registered_profile(w,t)*1000,color=color,lw=1.2,label=name)
-        ax.invert_yaxis();right.invert_yaxis();ax.set_xlabel("Phase from common trigger (s)")
-        ax.set_ylabel("Mean voltage (mV)");right.set_ylabel("Between-cycle dispersion (mV)")
-        ax.set_title(f"{label}: {duration}, M={e['cycle_count']}")
-        right.legend(fontsize=7,loc="lower left")
-    fig.suptitle(f"{width_ms} ms width; overlapping advance {advance_ms} ms; retrospective centers")
+def plot_example_window_comparison(ensembles, label, width_ms=20, advance_ms=1, axes=None):
+    """Physical-unit profiles; one SD scale per panel, no signal filtering."""
+    standalone = axes is None
+    if standalone:
+        fig, axes = plt.subplots(1, 2, figsize=(10.8, 3.6), layout="constrained")
+    else:
+        fig = axes[0].figure
+    for ax, (duration, ensemble) in zip(axes, ensembles.items()):
+        time = ensemble["time_s"]
+        curves, mask = _comparison_profiles(ensemble, width_ms, advance_ms)
+        right = ax.twinx()
+        ax.plot(time, ensemble["mean_voltage_v"] * 1000, color="black", lw=1.0, label="Mean voltage")
+        for name, values, color, style, width, alpha in curves:
+            right.plot(time, values * 1000, color=color, ls=style, lw=width, alpha=alpha, label=name)
+        ax.fill_between(time, 0, 1, where=~mask, transform=ax.get_xaxis_transform(), color="0.91", zorder=0)
+        ax.invert_yaxis()
+        right.invert_yaxis()
+        ax.set(xlabel="Time from common trigger (s)", ylabel="Mean voltage (mV)", xlim=(0, time[-1]))
+        right.set_ylabel("Between-cycle dispersion (mV)")
+        ax.set_title(f"{duration}; {ensemble['cycle_count']} cycles")
+        ax.ticklabel_format(axis="y", style="plain", useOffset=False)
+        right.ticklabel_format(axis="y", style="plain", useOffset=False)
+        ax.grid(False)
+        right.grid(False)
+        if standalone:
+            right.legend(fontsize=8, frameon=False, loc="lower left")
+    if standalone:
+        fig.suptitle(f"{label}: {width_ms} ms supports, {advance_ms} ms overlapping advance")
     return fig
 
 
@@ -220,25 +233,37 @@ def normalize_from_median_limits(values, sampling_frequency_hz, median_width_ms=
                            samples_outside_unit_range=int(np.sum(finite&((normalized<0)|(normalized>1)))))
 
 
-def plot_normalized_example_comparison(ensembles,label,width_ms=20,advance_ms=1):
-    """Original curves on a normalized display; filtered copies set limits only."""
-    fig,axes=plt.subplots(1,2,figsize=(12,4.5),layout="constrained")
-    for ax,(duration,e) in zip(axes,ensembles.items()):
-        t=e["time_s"];fs=e["sampling_frequency_hz"];sd=e["cycle_to_cycle_sd_v"]
-        curves=[("Mean",e["mean_voltage_v"],"black","-"),("Between-cycle SD",sd,"tab:blue",":")]
-        for advance,color,name in [(width_ms,"tab:purple","Fixed"),(advance_ms,"tab:green","Overlapping")]:
-            w=windowed_dispersion(sd,fs,width_ms,advance)
-            curves.append((name,registered_profile(w,t),color,"-"))
-        for name,y,color,style in curves:
-            z,_=normalize_from_median_limits(y,fs);pulse=1-z
-            off=int(np.sum(np.isfinite(pulse)&((pulse<-.15)|(pulse>1.15))))
-            ax.plot(t,pulse,color=color,ls=style,lw=.75,label=f"{name} ({off} off-scale)")
-            outside=np.isfinite(pulse)&((pulse<-.15)|(pulse>1.15))
-            if outside.any():ax.scatter(t[outside],np.clip(pulse[outside],-.14,1.14),s=3,color=color,marker="|",zorder=5)
-        ax.set_ylim(-.15,1.15);ax.set_xlim(0,t[-1]);ax.set_xlabel("Phase from common trigger (s)")
-        ax.set_ylabel("Normalized original curve (inverted)");ax.set_title(f"{label}: {duration}, M={e['cycle_count']}")
-        ax.legend(fontsize=7,loc="lower left")
-    fig.suptitle(f"{width_ms} ms supports; 5 ms median for min/max ONLY; original samples retained")
+def plot_normalized_example_comparison(ensembles, label, width_ms=20, advance_ms=1, axes=None):
+    """Scale original curves using median-copy extrema; retain excursions."""
+    standalone = axes is None
+    if standalone:
+        fig, axes = plt.subplots(1, 2, figsize=(10.8, 3.6), layout="constrained")
+    else:
+        fig = axes[0].figure
+    counts = {}
+    for ax, (duration, ensemble) in zip(axes, ensembles.items()):
+        time = ensemble["time_s"]
+        curves, mask = _comparison_profiles(ensemble, width_ms, advance_ms)
+        curves = [("Mean voltage", ensemble["mean_voltage_v"], "black", "-", 1.0, 1.0), *curves]
+        counts[duration] = []
+        for name, values, color, style, width, alpha in curves:
+            scaled, _ = normalize_from_median_limits(values, ensemble["sampling_frequency_hz"])
+            displayed = 1 - scaled
+            outside = np.isfinite(displayed) & ((displayed < -.15) | (displayed > 1.15))
+            counts[duration].append(int(outside.sum()))
+            ax.plot(time, displayed, color=color, ls=style, lw=width, alpha=alpha, label=name)
+            if outside.any():
+                ax.scatter(time[outside], np.clip(displayed[outside], -.14, 1.14), s=4, color=color, marker="|", zorder=6)
+        ax.fill_between(time, 0, 1, where=~mask, transform=ax.get_xaxis_transform(), color="0.91", zorder=0)
+        ax.set(xlabel="Time from common trigger (s)", ylabel="Normalized amplitude", xlim=(0, time[-1]), ylim=(-.15, 1.15))
+        ax.set_yticks([0, .5, 1])
+        ax.set_title(f"{duration}; normalized original samples")
+        ax.grid(False)
+        if standalone:
+            ax.legend(fontsize=8, frameon=False, loc="lower left")
+    fig._fedsita_off_scale_counts = counts
+    if standalone:
+        fig.suptitle(f"{label}: median copy sets extrema only; boundary ticks mark off-scale samples")
     return fig
 
 
@@ -333,3 +358,16 @@ def independent_quantization_reference(cycle_counts, code_width_v=20/2**13, temp
                          'u_mean_mv':u*1000,'u_sigma_first_order_mv':u/np.sqrt(n)*1000,
                          'u_difference_independent_mv':np.sqrt(2)*u/np.sqrt(n)*1000,
                          'expected_temporal_variance_bias_mv2':(n-1)/n*(u*1000)**2})
+
+
+def _comparison_profiles(ensemble, width_ms, advance_ms):
+    """Unmodified sample profiles and their common scoring support."""
+    fs = ensemble["sampling_frequency_hz"]
+    time = ensemble["time_s"]
+    sd = ensemble["cycle_to_cycle_sd_v"]
+    fixed = registered_profile(windowed_dispersion(sd, fs, width_ms, width_ms), time)
+    overlap = registered_profile(windowed_dispersion(sd, fs, width_ms, advance_ms), time)
+    curves = [("Pointwise SD", sd, "0.55", "-", .45, .55),
+              ("Fixed", fixed, "#0072B2", "-", 1.65, 1.),
+              ("Overlapping", overlap, "#D55E00", "--", 1.35, 1.)]
+    return curves, np.isfinite(fixed) & np.isfinite(overlap)
