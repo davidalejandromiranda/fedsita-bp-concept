@@ -26,6 +26,7 @@ The repository supports reproduction of Figures 2–6. Figure 1 is a schematic a
 * `scr/visualization_methods.py`: original figure-reproduction functions.
 * `scr/cycle_variability.py`: trigger-aligned between-cycle dispersion and fixed/overlapping window comparisons.
 * `data/example_02_processed_signal.npz`, `data/example_03_processed_signal.npz`: two additional processed 60 s voltage examples.
+* `data/waveform_implementation_summary.csv`: aggregate technical check of the original waveform routine on all 56 available processed files, retaining weak and negative results without redefining the cohort.
 * `data/window_sensitivity_summary.csv`: stored aggregate width/coverage results for 15 participants, with one wrist per participant.
 * `requirements.txt`: Python dependencies.
 
@@ -53,9 +54,17 @@ The stored cohort table reports signed correlations, coverage and missing initia
 
 The additional data are compressed float32 voltage arrays at the original 10 kS/s rate. They contain no new participant codes, wrist labels, acquisition dates or clinical measurements. Full participant-level processing, the private quality audit, and endpoint quantization propagation remain outside this compact workflow.
 
+## Temporal algorithms and analytical quantization
+
+The final notebook sections document the original sequential adaptive temporal scan and both equal-width variants, including trigger origin, 10-ms initial support, 5-ms expansion, normality threshold, 1-s cap, failure advancement, population SD, optional local detrending and terminal-support flags. Executable examples use only the three released traces. This temporal SD is distinct from the between-cycle statistic used in the morphology comparison and does not reconstruct all historical pressure pairs.
+
+The notebook also derives residual quantization propagation to temporal SD, its paired difference and the descriptive slope, with an executable independent-error reference table. The model retains covariance terms and states the limitations of few-code excitation, processing and changing adaptive supports. It does not provide a measured full uncertainty budget or establish negligible endpoint error.
+
+The historical 16 recording pairs remain descriptive; the new waveform analysis uses one wrist per each of 15 participants. Nominal pressure-significance and historical bootstrap claims are not used to establish pressure sensitivity in the current manuscript.
+
 ## Version scope
 
-The v1.0.0 Zenodo archive and its DOI remain unchanged and cover the original release. The added examples and sensitivity resources belong to the current GitHub revision supporting manuscript v3.1; no new Zenodo version, software release or DOI is claimed.
+The v1.0.0 Zenodo archive and its DOI remain unchanged and cover the original release. The added examples and sensitivity resources belong to the current GitHub revision supporting manuscript v3.2; no new Zenodo version, software release or DOI is claimed.
 
 ## Data Availability and Privacy
 

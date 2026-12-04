@@ -240,3 +240,96 @@ def plot_normalized_example_comparison(ensembles,label,width_ms=20,advance_ms=1)
         ax.legend(fontsize=7,loc="lower left")
     fig.suptitle(f"{width_ms} ms supports; 5 ms median for min/max ONLY; original samples retained")
     return fig
+
+
+# Author-developed sequential adaptive implementation, preserved verbatim.
+def detectar_ventanas_normales(df, dur_min=0.05, paso=0.01, p_threshold=0.05, dur_max=1.0):
+    """
+    Detecta ventanas adaptables que cumplan con normalidad.
+
+    Args:
+        df (DataFrame): debe tener 'time [s]' y 'x [V]'.
+        dur_min (float): duración mínima de ventana (s).
+        paso (float): incremento para duración de ventana (s).
+        p_threshold (float): umbral para aceptar normalidad.
+        dur_max (float): duración máxima para evitar bucles eternos.
+
+    Returns:
+        DataFrame con t_inicio, t_fin, duración, p_valor, normalidad, media y std.
+    """
+    from scipy.stats import normaltest
+    import numpy as np
+    resultados = []
+
+    t = df['time [s]'].min()
+    t_fin_total = df['time [s]'].max()
+
+    while t < t_fin_total:
+        dur = dur_min
+        while dur <= dur_max:
+            sub = df[(df['time [s]'] >= t) & (df['time [s]'] < t + dur)]
+            datos = sub['x [V]'].values
+            if len(datos) >= 8:
+                stat, p = normaltest(datos)
+                if p > p_threshold:
+                    resultados.append({
+                        't_inicio': t,
+                        't_fin': t + dur,
+                        'duración': dur,
+                        'p_valor': p,
+                        'Normal': 'Sí',
+                        'Media': np.mean(datos),
+                        'Desviación estándar': np.std(datos)
+                    })
+                    t += dur
+                    break  # Termina búsqueda para esta ventana
+            dur += paso
+        else:
+            # No se encontró ventana normal, avanzar un poco
+            t += paso
+
+    return pd.DataFrame(resultados)
+
+def temporal_window_comparison(ensemble, width_ms=20., advance_ms=1., detrend=False):
+    """Temporal SD of the original ensemble MEAN, distinct from s_cyc/s_W.
+
+    The mean begins at the common trigger phase. Adaptive parameters used in
+    the study are explicit, overriding the historical function defaults. Its
+    terminal nominal support can exceed the data; such supports are flagged.
+    Fixed/overlapping supports always require complete original samples.
+    Detrending changes only an explicitly separate diagnostic, never the source.
+    """
+    t=np.asarray(ensemble['time_s']);v=np.asarray(ensemble['mean_voltage_v'])
+    fs=float(ensemble['sampling_frequency_hz']);df=pd.DataFrame({'time [s]':t,'x [V]':v})
+    adaptive=detectar_ventanas_normales(df,dur_min=.010,paso=.005,p_threshold=.05,dur_max=1.)
+    rows=[]
+    def append(family,start,stop,normality_p=np.nan):
+        mask=(t>=start)&(t<stop);x=v[mask];count=int(mask.sum())
+        if count<2:return
+        measured=signal.detrend(x,type='linear') if detrend else x
+        rows.append(dict(family=family,start_s=float(start),nominal_stop_s=float(stop),
+            effective_stop_s=float(t[np.flatnonzero(mask)[-1]]+1/fs),sample_count=count,
+            nominal_duration_ms=float((stop-start)*1000),temporal_sd_v=float(np.std(measured,ddof=0)),
+            normality_p=float(normality_p),truncated=bool(stop>len(t)/fs+1e-10),local_detrend=bool(detrend)))
+    for _,row in adaptive.iterrows():append('adaptive',row.t_inicio,row.t_fin,row.p_valor)
+    size=int(round(width_ms*fs/1000));hop=int(round(advance_ms*fs/1000))
+    if min(size,hop)<1:raise ValueError('Invalid temporal width/advance')
+    for family,step in [('fixed',size),('overlap',hop)]:
+        for a in range(0,len(v)-size+1,step):append(family,a/fs,(a+size)/fs)
+    return pd.DataFrame(rows)
+
+
+def independent_quantization_reference(cycle_counts, code_width_v=20/2**13, temporal_samples=100):
+    """Conditional IID error reference, not a measured instrumental budget.
+
+    Fixed alignment/windows, residual covariance u_mean**2 I, population
+    variance d=n; nonoverlapping phase-error independence for u(delta_sigma).
+    The linearized u(sigma)=u_mean/sqrt(n) is distinct from expected variance bias.
+    """
+    m=np.asarray(cycle_counts,dtype=int);n=int(temporal_samples)
+    if np.any(m<1) or n<2 or code_width_v<=0:raise ValueError('Invalid model parameters')
+    u=code_width_v/np.sqrt(12*m)
+    return pd.DataFrame({'cycles':m,'temporal_samples':n,'code_width_mv':code_width_v*1000,
+                         'u_mean_mv':u*1000,'u_sigma_first_order_mv':u/np.sqrt(n)*1000,
+                         'u_difference_independent_mv':np.sqrt(2)*u/np.sqrt(n)*1000,
+                         'expected_temporal_variance_bias_mv2':(n-1)/n*(u*1000)**2})
