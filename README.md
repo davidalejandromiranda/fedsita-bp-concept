@@ -1,4 +1,4 @@
-# In Vivo Measurement of Backscattered Optical Signal Variability Associated With Arterial Pressure
+# In Vivo Measurement of Backscattered Optical Signal Variability Across Systolic and Diastolic Cardiac Phases
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22075179.svg)](https://doi.org/10.5281/zenodo.22075179)
 
@@ -8,7 +8,7 @@ Maria Fernanda Carvajal Guerrero ⁺, Leidy Johana Rojas ⁺, and David A. Miran
 
 Corresponding author: David A. Miranda (e-mail: [dalemir@uis.edu.co](mailto:dalemir@uis.edu.co)).
 
-This repository contains the compact experimental and derived data, metadata, and Python code required to reproduce the data-driven figures presented in the accompanying article. It is limited to figure reproduction and does not contain the complete signal-processing pipeline, all research scripts, or the complete participant-level dataset.
+This repository contains the compact experimental and derived data, metadata, and Python code required to reproduce the data-driven figures presented in the accompanying article. It provides the original figure-reproduction workflow and a compact extension that evaluates fixed and overlapping between-cycle-dispersion windows on three processed waveform examples. It does not contain the complete research pipeline or the complete participant-level dataset.
 
 All participant-related information included in this public repository is anonymized. Public release of these compact figure-reproduction data was covered by the institutional ethics approval granted by the Research Ethics Committee of the *Universidad Industrial de Santander* (*Comité de Ética en Investigación Científica*, CEINCI).
 
@@ -23,7 +23,10 @@ The repository supports reproduction of Figures 2–6. Figure 1 is a schematic a
 * `data/p27l_filtered_signal.npz`: representative processed acquisition used for cardiac-cycle ensemble averaging.
 * `data/pressure_variability.csv`: 32 pressure-phase observations used to reproduce the fixed-effects model visualization.
 * `data/metadata.json`: sampling parameters, heart-rate information, and filter model parameters.
-* `scr/visualization_methods.py`: reusable Python functions required to display the figures.
+* `scr/visualization_methods.py`: original figure-reproduction functions.
+* `scr/cycle_variability.py`: trigger-aligned between-cycle dispersion and fixed/overlapping window comparisons.
+* `data/example_02_processed_signal.npz`, `data/example_03_processed_signal.npz`: two additional processed 60 s voltage examples.
+* `data/window_sensitivity_summary.csv`: stored aggregate width/coverage results for 15 participants, with one wrist per participant.
 * `requirements.txt`: Python dependencies.
 
 ## Figure Reproduction
@@ -36,7 +39,23 @@ The repository supports reproduction of Figures 2–6. Figure 1 is a schematic a
 
 Run `data_visualization.ipynb` from the repository root. The notebook reads files from `data/` and imports reusable plotting and analysis functions from `scr/visualization_methods.py`. It displays the reproduced figures inline and does not write figure files by default.
 
-Computational audits, full participant-level processing, and Monte Carlo propagation used for metrological validation are outside the lightweight public visualization workflow.
+## Additional waveform evaluation
+
+The final notebook sections retain the original representative recording and add two processed voltage examples selected for a clear pulsatile waveform and autocorrelation. This is a curated illustration, not a random or representative sample and not evidence that every recording follows the mean waveform. The article retains its original representative waveform figure; the extra comparison plots are repository resources.
+
+For each example, the notebook compares a 5 s excerpt with the full 60 s acquisition. The original sequential FFT alignment is retained. A separate 0.3–8 Hz channel locates a 50% rising pulse trigger; a common phase rotation aligns the origin for all variants. No extra filter is applied to the ensemble mean or to the samples used for dispersion. The FFT alignment uses circular shifts, and all ensemble calculations are retrospective.
+
+At each aligned time, sample SD is calculated across cycles with divisor M−1. A fixed temporal support summarizes its variance as `sqrt(mean(s_cyc**2))`; overlapping supports use the same statistic and advance 1 ms. This is **not** temporal SD of the ensemble mean and does not validate the manuscript's short-window endpoint `sigma(tau)`. Window centers describe retrospective phase; right-edge registration requires the complete support and is not full-system online latency. The first support starts at the trigger and is never padded or shortened.
+
+Normalized displays use a 5-ms median-filtered copy only to estimate each curve’s minimum and maximum. The original samples remain in every plotted curve and calculation; out-of-scale excursions are flagged, not removed. No alignment correction or extra filtering of the mean or dispersion is introduced.
+
+The stored cohort table reports signed correlations, coverage and missing initial maxima for 15 participants. It includes negative results. That table was generated from the private cohort; the three public examples cannot regenerate its aggregate statistics. The complete-cohort source recordings, wrist-selection mapping and clinical linkage are not distributed. The notebook recomputes the comparisons for the three released examples directly from their processed traces.
+
+The additional data are compressed float32 voltage arrays at the original 10 kS/s rate. They contain no new participant codes, wrist labels, acquisition dates or clinical measurements. Full participant-level processing, the private quality audit, and endpoint quantization propagation remain outside this compact workflow.
+
+## Version scope
+
+The v1.0.0 Zenodo archive and its DOI remain unchanged and cover the original release. The added examples and sensitivity resources belong to the current GitHub revision supporting manuscript v3.1; no new Zenodo version, software release or DOI is claimed.
 
 ## Data Availability and Privacy
 
@@ -44,7 +63,7 @@ The study protocol was reviewed and approved by the Research Ethics Committee of
 
 ## Methodological Authorship
 
-The study design, original signal-processing methods, and scientific algorithms were developed by the article authors. This repository packages only the compact materials needed to reproduce the article's data-driven figures.
+The study design, original signal-processing methods, and scientific algorithms were developed by the article authors. This repository packages the original figure-reproduction materials and the compact additional waveform comparisons approved by the authors.
 
 ## Citation
 

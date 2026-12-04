@@ -5,3 +5,6 @@ figures/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+# Finder custom-icon metadata must never enter the working tree.
+Icon?

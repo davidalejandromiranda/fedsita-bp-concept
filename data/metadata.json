@@ -9,5 +9,20 @@
   "filter_model": {
     "cutoff_hz": 944.0,
     "quality_factor": 0.5
-  }
+  },
+  "additional_examples": [
+    {
+      "example_id": "example_02",
+      "file": "example_02_processed_signal.npz",
+      "short_excerpt_start_sample": 14566
+    },
+    {
+      "example_id": "example_03",
+      "file": "example_03_processed_signal.npz",
+      "short_excerpt_start_sample": 13916
+    }
+  ],
+  "additional_examples_selection": "Two processed recordings selected for clear pulsatile voltage and autocorrelation, as illustrative waveform-quality examples; not a random or representative cohort subset.",
+  "additional_examples_privacy": "Voltage and elapsed-time sampling metadata only; no original participant code, wrist, clinical labels, acquisition date or linkage key is distributed for the added examples.",
+  "cohort_window_summary": "window_sensitivity_summary.csv contains aggregate results for 15 participants, one wrist each; complete cohort source recordings remain private."
 }
